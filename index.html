@@ -324,8 +324,9 @@ const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));}
 
 // ---- hosted AI layer: calls your own server (/api/coach). Falls back offline. ----
-const LIVE = true;
+const LIVE = true; // AI on: Anthropic Claude via /api/coach (Dec 2026). Set to false to go fully offline.
 async function aiOrNull(prompt){
+  if(!LIVE) return null; // offline answers only
   try{
     const r = await fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     if(!r.ok) return null;
@@ -712,7 +713,7 @@ function renderGate(){
         <input id="newname" class="txt" placeholder="First name or nickname" maxlength="20" style="flex:1" onkeydown="if(event.key==='Enter')createPlayer()">
         <button class="btn-primary" onclick="createPlayer()">Go</button>
       </div>
-      <p class="note" style="text-align:left;margin-top:10px">Use a first name or nickname only. Each player's progress saves on this device. Powered by your hosted AI, with offline backup built in.</p>
+      <p class="note" style="text-align:left;margin-top:10px">Use a first name or nickname only. Each player's progress saves on this device. Coach IQ is an AI (a computer program), not a real person. Never share personal details. Offline backup built in.</p>
     </div>`;
 }
 window.choose=n=>{active=n;screen="hub";render();};
@@ -980,6 +981,7 @@ let chat=[];
 function renderCoach(){
   if(!chat.length) chat=[{who:"coach",text:`Hey ${me().name}! 🏀 How did training or your last game go? Tell me what's on your mind — a tough loss, a skill to crack, or just need a boost?`}];
   app.innerHTML=topbar()+backbar("AI Coach")+`
+    <p class="note" style="text-align:left;margin:0 0 12px">🤖 You're chatting with Coach IQ, an AI — not a real person. It can get things wrong, so check with your coach. Don't share personal details.</p>
     <div id="chatbox" style="display:flex;flex-direction:column;min-height:300px">
       ${chat.map(m=>bubbleHTML(m)).join("")}
     </div>

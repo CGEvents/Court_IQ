@@ -1,0 +1,9 @@
+{
+  "name": "court-iq",
+  "private": true,
+  "type": "module",
+  "description": "Court IQ basketball app. The Netlify function in netlify/functions/coach.js uses the Anthropic SDK.",
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.21.0"
+  }
+}

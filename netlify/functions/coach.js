@@ -1,9 +1,15 @@
 // Court IQ — secure server endpoint (Netlify Function)
 // Place this file at:  netlify/functions/coach.js
-// It keeps your GEMINI_API_KEY secret and talks to Google Gemini on the kids' behalf.
+// It keeps your ANTHROPIC_API_KEY secret and talks to Anthropic's Claude on the players' behalf.
 // The browser app calls POST /api/coach with { prompt } (see netlify.toml redirect).
+// Spending is capped in the Anthropic Console (monthly spend limit + prepaid credit, auto-reload off).
 
-const SAFETY = `You are "Coach IQ", a friendly, upbeat basketball coach inside an app used by kids (some as young as 11), teens and adults.
+import Anthropic from "@anthropic-ai/sdk";
+
+const MODEL = "claude-sonnet-5-5";
+const MAX_PROMPT_CHARS = 2000; // longer messages are refused (app uses its offline answer) to protect the budget
+
+const SAFETY = `You are "Coach IQ", a friendly, upbeat basketball coach inside an app used by kids (some as young as 11), teens and adults. You are an AI, not a real person — if anyone asks, say so plainly.
 
 STAY ON TOPIC — BASKETBALL ONLY: skills and drills, shooting, ball-handling, defence, rules, terminology, court spots, tactics and plays, training, mindset, effort, teamwork, sportsmanship, and general athlete rest/food/hydration.
 If asked ANYTHING that is not about basketball (homework, other topics, personal chat, tech, world events, other sports unrelated to their game, etc.), do NOT answer it. Politely decline in one short sentence and steer back to basketball, e.g. "That's off my court — but ask me anything about your game!"
@@ -25,6 +31,8 @@ const HEADERS = {
   "Content-Type": "application/json",
 };
 
+const reply = (obj) => ({ statusCode: 200, headers: HEADERS, body: JSON.stringify(obj) });
+
 export const handler = async (event) => {
   if (event.httpMethod === "OPTIONS") return { statusCode: 200, headers: HEADERS, body: "" };
   if (event.httpMethod !== "POST") return { statusCode: 405, headers: HEADERS, body: JSON.stringify({ error: "POST only" }) };
@@ -34,51 +42,38 @@ export const handler = async (event) => {
     if (!prompt || typeof prompt !== "string") {
       return { statusCode: 400, headers: HEADERS, body: JSON.stringify({ error: "Missing prompt" }) };
     }
+    if (prompt.length > MAX_PROMPT_CHARS) return reply({ text: null, note: "too_long" }); // app falls back offline
 
     // distress shortcut — never sends these to the model
     const low = prompt.toLowerCase();
-    if (RED_FLAGS.some(f => low.includes(f))) {
-      return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ text: DISTRESS_REPLY }) };
-    }
+    if (RED_FLAGS.some(f => low.includes(f))) return reply({ text: DISTRESS_REPLY });
 
-    const key = process.env.GEMINI_API_KEY;
-    if (!key) return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ text: null, note: "no_key" }) }; // app falls back to offline
+    if (!process.env.ANTHROPIC_API_KEY) return reply({ text: null, note: "no_key" }); // app falls back to offline
 
-    const model = "gemini-2.5-flash"; // free-tier workhorse
-    // Send the key as the x-goog-api-key header (works with both old "AIza" keys
-    // and the newer "AQ" auth keys). The old "?key=" query method rejects AQ keys.
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
-
-    const body = {
-      systemInstruction: { parts: [{ text: SAFETY }] },
-      contents: [{ role: "user", parts: [{ text: prompt }] }],
-      generationConfig: { maxOutputTokens: 250, temperature: 0.8 },
-      safetySettings: [
-        { category: "HARM_CATEGORY_HARASSMENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-        { category: "HARM_CATEGORY_HATE_SPEECH", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-        { category: "HARM_CATEGORY_SEXUALLY_EXPLICIT", threshold: "BLOCK_LOW_AND_ABOVE" },
-        { category: "HARM_CATEGORY_DANGEROUS_CONTENT", threshold: "BLOCK_MEDIUM_AND_ABOVE" },
-      ],
-    };
-
-    const r = await fetch(url, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": key },
-      body: JSON.stringify(body),
+    const client = new Anthropic(); // reads ANTHROPIC_API_KEY from the Netlify environment
+    const response = await client.beta.messages.create({
+      model: MODEL,
+      max_tokens: 2000,                 // room for brief thinking + a 2-3 sentence reply
+      output_config: { effort: "low" }, // chat-style answers; keeps cost and wait time down
+      betas: ["server-side-fallback-2026-07-01"],
+      fallbacks: "default",
+      system: SAFETY,
+      messages: [{ role: "user", content: prompt }],
     });
 
-    if (!r.ok) {
-      // rate limited or other — let the app fall back to offline banks
-      return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ text: null, note: "upstream_" + r.status }) };
-    }
+    // Declined or cut off → let the app use its offline answer
+    if (response.stop_reason === "refusal") return reply({ text: null, note: "refusal" });
 
-    const data = await r.json();
-    const text = (data?.candidates?.[0]?.content?.parts || [])
-      .map(p => p.text || "").join("").trim();
+    const text = response.content
+      .filter(b => b.type === "text")
+      .map(b => b.text)
+      .join("")
+      .trim();
 
-    return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ text: text || null }) };
+    return reply({ text: text || null });
   } catch (e) {
-    // any error → null so the app uses its offline answer
-    return { statusCode: 200, headers: HEADERS, body: JSON.stringify({ text: null, note: "error" }) };
+    // any error (no credit, spend limit reached, rate limited, network) → null so the app uses its offline answer
+    console.error("coach error:", e?.status || "", e?.message || e);
+    return reply({ text: null, note: "error" });
   }
 };
