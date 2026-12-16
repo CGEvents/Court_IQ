@@ -720,7 +720,7 @@ function renderGate(){
         <input id="newname" class="txt" placeholder="First name or nickname" maxlength="20" style="flex:1" onkeydown="if(event.key==='Enter')createPlayer()">
         <button class="btn-primary" onclick="createPlayer()">Go</button>
       </div>
-      <p class="note" style="text-align:left;margin-top:10px">Use a first name or nickname only. Each player's progress saves on this device. Coach IQ is an AI (a computer program), not a real person. Never share personal details. Offline backup built in.</p>
+      <p class="note" style="text-align:left;margin-top:10px">Use a first name or nickname only. Each player's progress saves on this device. Coach IQ is an AI (a computer program), not a real person. Never share personal details. Offline backup built in. <a href="/privacy.html" style="color:var(--flash)">Privacy</a></p>
     </div>
     <button class="btn-ghost" style="width:100%;margin-top:18px" onclick="goto('consent')">${aiConsent()?"✅ AI coach is ON — parent settings":"🔒 AI coach is OFF — parents, tap here to turn it on"}</button>`;
 }
@@ -973,6 +973,7 @@ function renderConsent(){
         <li><b>Safety rules:</b> basketball only, short answers, no medical or diet advice, no personal questions. Worrying messages (like self-harm) never go to the AI; they get a message to talk to a trusted adult.</li>
         <li><b>It can be wrong.</b> Encourage your child to check with their coach.</li>
       </ul>
+      <a href="/privacy.html" style="display:inline-block;margin-top:10px;color:var(--flash);font-weight:700;font-size:14px">Read the full privacy page →</a>
     </div>
 
     <div class="card" style="border-color:${on?"rgba(47,158,84,.6)":"rgba(255,210,63,.5)"}">

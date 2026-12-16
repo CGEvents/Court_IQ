@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Court IQ — Privacy</title>
+<style>
+  :root{--court:#0c1f1a;--court2:#10302a;--line-soft:#2f9e54;--chalk:#f4f6f1;--chalk-dim:#aebcb2;--flash:#ffd23f;--ink:#0a1512;}
+  *{box-sizing:border-box;}
+  body{margin:0;background:radial-gradient(ellipse at top,var(--court2),var(--court) 70%);background-attachment:fixed;color:var(--chalk);
+       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.65;}
+  .wrap{max-width:720px;margin:0 auto;padding:28px 20px 60px;}
+  a{color:var(--flash);}
+  .back{display:inline-block;margin-bottom:18px;font-weight:700;text-decoration:none;}
+  h1{font-size:30px;margin:0 0 4px;font-weight:900;}
+  .eyebrow{font-size:12px;color:var(--line-soft);font-weight:800;letter-spacing:.18em;text-transform:uppercase;}
+  .updated{color:var(--chalk-dim);font-size:14px;margin:0 0 22px;}
+  h2{font-size:19px;margin:30px 0 8px;font-weight:800;}
+  p,li{font-size:15.5px;color:#dfe6e0;}
+  ul{padding-left:20px;margin:6px 0;}
+  .card{background:rgba(8,20,16,.5);border:1px solid rgba(47,158,84,.3);border-radius:16px;padding:16px 18px;margin:14px 0;}
+  .card.kid{border-color:rgba(255,210,63,.5);background:rgba(255,210,63,.06);}
+  table{width:100%;border-collapse:collapse;font-size:14.5px;margin:8px 0;}
+  th,td{text-align:left;vertical-align:top;padding:9px 8px;border-bottom:1px solid rgba(47,158,84,.25);}
+  th{color:var(--chalk-dim);font-weight:700;font-size:13px;}
+  .fill{background:var(--flash);color:var(--ink);padding:0 5px;border-radius:4px;font-weight:700;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="/">← Back to Court IQ</a>
+  <div class="eyebrow">Court IQ</div>
+  <h1>Privacy</h1>
+  <p class="updated">Last updated: 16 December 2026</p>
+
+  <div class="card kid">
+    <strong>The short version (for players)</strong>
+    <ul>
+      <li>Court IQ doesn't need an account, email or age. Just a first name or nickname.</li>
+      <li>Your progress is saved <b>on your device</b>, not with us.</li>
+      <li>The AI coach is only on if a parent or guardian turns it on. When it's on, what you type is sent to an AI company to write the reply.</li>
+      <li>Never type your full name, address, school, phone number or anything private.</li>
+      <li>If something is worrying you, talk to a parent, teacher or another adult you trust.</li>
+    </ul>
+  </div>
+
+  <h2>Who we are</h2>
+  <p>Court IQ is a basketball training app run by Jumpball. If you have a question about privacy, contact us at <a href="mailto:admin@jumpball.com.au">admin@jumpball.com.au</a>.</p>
+
+  <h2>Who Court IQ is for</h2>
+  <p>Court IQ is designed for players aged 11 and up, including children, teens and adults. Because many players are under 18, the AI coach stays <b>off</b> on each device until a parent or guardian reads how it works and turns it on in <b>Parents: AI Coach Settings</b>. They can turn it off again at any time. Without the AI, the app still works using its built-in tips and answers.</p>
+
+  <h2>What information is involved</h2>
+  <table>
+    <tr><th>Information</th><th>Where it's kept</th></tr>
+    <tr><td>First name or nickname, sessions completed, streak, badges, personal best records</td><td>On the device only (in the web browser's storage). We don't receive or keep it.</td></tr>
+    <tr><td>Whether a parent turned on the AI coach, and the date</td><td>On the device only.</td></tr>
+    <tr><td>Progress backup file</td><td>Only created if you tap "Download my progress file". It's saved wherever you choose. We never see it.</td></tr>
+    <tr><td>Messages to the AI coach (only if a parent turned it on)</td><td>Sent through our server to Anthropic to write the reply. See below.</td></tr>
+  </table>
+  <p>We don't ask for or collect email addresses, ages, birthdays, photos, contact details or location. Court IQ has no advertising, no tracking or analytics tools, and doesn't use cookies.</p>
+
+  <h2>How the AI coach works</h2>
+  <p>When the AI coach is turned on, these are sent to write a reply:</p>
+  <ul>
+    <li>what the player types into <b>AI Coach</b> or <b>Flip My Thinking</b>, or a term they look up in <b>Terminology</b> that isn't in the built-in list;</li>
+    <li>for <b>What Should I Train?</b>, the player's choices (how their legs feel, their mood, when their next game is);</li>
+    <li>the player's first name or nickname and their session, streak and badge counts, so the coach can be personal and encouraging.</li>
+  </ul>
+  <p>These go through our server (hosted by Netlify) to <b>Anthropic</b>, the company that makes the Claude AI, which writes the reply. Anthropic handles this information under its own commercial terms and privacy policy (<a href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noopener">anthropic.com/legal/privacy</a>). Anthropic's servers may be outside Australia.</p>
+  <p>Our server passes messages along and returns the reply. <b>We don't save, read or sell the messages.</b></p>
+  <p><b>Safety built in:</b> the AI coach is told to stick to basketball, keep answers short, avoid medical or diet advice, and never ask for personal information. Messages that suggest someone may be unsafe or thinking about self-harm are <b>not sent to the AI</b>. Instead, the player sees a message encouraging them to talk to a trusted adult. The AI can still make mistakes, so players should check important things with their coach.</p>
+
+  <h2>Our hosting</h2>
+  <p>The Court IQ website is hosted by Netlify. Like any website host, Netlify processes basic technical information (such as your IP address and browser type) to deliver the site and keep it secure. See <a href="https://www.netlify.com/privacy/" target="_blank" rel="noopener">netlify.com/privacy</a>.</p>
+
+  <h2>Your choices</h2>
+  <ul>
+    <li><b>Turn the AI coach off</b> any time in Parents: AI Coach Settings.</li>
+    <li><b>Delete everything on a device</b> by clearing this website's data in your browser settings (often under "Site settings" or "Clear browsing data"). This removes all players and progress on that device.</li>
+    <li><b>Questions or concerns:</b> contact <a href="mailto:admin@jumpball.com.au">admin@jumpball.com.au</a>. If you're not happy with our response, you can contact the Office of the Australian Information Commissioner at <a href="https://www.oaic.gov.au" target="_blank" rel="noopener">oaic.gov.au</a>.</li>
+  </ul>
+
+  <h2>Changes to this page</h2>
+  <p>If we change how Court IQ handles information, we'll update this page and the date at the top.</p>
+
+  <p style="margin-top:34px"><a class="back" href="/">← Back to Court IQ</a></p>
+</div>
+</body>
+</html>
