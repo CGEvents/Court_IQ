@@ -325,8 +325,13 @@ function esc(s){return (s||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">"
 
 // ---- hosted AI layer: calls your own server (/api/coach). Falls back offline. ----
 const LIVE = true; // AI on: Anthropic Claude via /api/coach (Dec 2026). Set to false to go fully offline.
+// ---- parent / guardian permission for the AI coach (saved on this device) ----
+const CKEY="courtiq_ai_consent_v1";
+function aiConsent(){ try{ const c=JSON.parse(localStorage.getItem(CKEY)); return !!(c&&c.ok); }catch{ return false; } }
+function consentDate(){ try{ const c=JSON.parse(localStorage.getItem(CKEY)); return c&&c.date?c.date:""; }catch{ return ""; } }
+function setConsent(on){ try{ if(on) localStorage.setItem(CKEY,JSON.stringify({ok:true,date:new Date().toLocaleDateString("en-AU")})); else localStorage.removeItem(CKEY); }catch{} }
 async function aiOrNull(prompt){
-  if(!LIVE) return null; // offline answers only
+  if(!LIVE || !aiConsent()) return null; // offline answers only until a parent turns the AI on
   try{
     const r = await fetch("/api/coach",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({prompt})});
     if(!r.ok) return null;
@@ -561,6 +566,7 @@ function offlinePickWorkout({legs,mood,game}){
 
 // =================== ICONS (inline svg strings) ===========================
 const IC={
+  shield:c=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>`,
   user:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2f9e54" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21 C4 16 8 14 12 14 C16 14 20 16 20 21"/></svg>`,
   back:`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f4f6f1" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5 L8 12 L15 19"/></svg>`,
   chat:c=>`<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5 H20 V16 H9 L4 20 Z"/><path d="M8 10 H16 M8 13 H13"/></svg>`,
@@ -667,6 +673,7 @@ let toastTimer=null;
 function toast(msg){ const t=$("#toast"); t.innerHTML=`<div class="toast">${esc(msg)}</div>`; clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.innerHTML="",2600); }
 
 function render(){
+  if(screen==="consent"){ renderConsent(); return; }
   if(!active){ renderGate(); return; }
   if(screen==="hub") renderHub();
   else if(screen==="coach") renderCoach();
@@ -681,7 +688,7 @@ function render(){
 
 function topbar(){
   const p=me();
-  const mode = `<span class="mode-badge mode-live">AI COACH</span>`;
+  const mode = aiConsent()&&LIVE ? `<span class="mode-badge mode-live">AI COACH</span>` : `<span class="mode-badge mode-off">AI OFF</span>`;
   return `<div class="topbar">
     <div class="avatar">${IC.user}</div>
     <div style="flex:1">
@@ -714,7 +721,8 @@ function renderGate(){
         <button class="btn-primary" onclick="createPlayer()">Go</button>
       </div>
       <p class="note" style="text-align:left;margin-top:10px">Use a first name or nickname only. Each player's progress saves on this device. Coach IQ is an AI (a computer program), not a real person. Never share personal details. Offline backup built in.</p>
-    </div>`;
+    </div>
+    <button class="btn-ghost" style="width:100%;margin-top:18px" onclick="goto('consent')">${aiConsent()?"✅ AI coach is ON — parent settings":"🔒 AI coach is OFF — parents, tap here to turn it on"}</button>`;
 }
 window.choose=n=>{active=n;screen="hub";render();};
 window.createPlayer=()=>{const v=$("#newname").value.trim().slice(0,20);if(!v)return;if(!DB[v])DB[v]=blank(v);persist();active=v;screen="hub";render();};
@@ -731,6 +739,7 @@ function renderHub(){
     {s:"progress",ic:IC.chart("#e8743c"),col:"#e8743c",t:"My Progress",d:"Charts of your bests, plus log a new record"},
     {s:"review",ic:IC.spark("#c77dff"),col:"#c77dff",t:"Coach's Review",d:"See your progress & next goal"},
     {s:"backup",ic:IC.save("#aebcb2"),col:"#aebcb2",t:"Backup / Restore",d:"Save your progress or move it to another device"},
+    {s:"consent",ic:IC.shield("#7fd3a0"),col:"#7fd3a0",t:"Parents: AI Coach Settings",d:aiConsent()?"AI coach is ON — review or turn off":"AI coach is OFF — a parent or guardian can turn it on"},
   ];
   const rec=recommendToday();
   app.innerHTML=topbar()+`
@@ -949,6 +958,39 @@ window.logPB=(k)=>{
 };
 
 // ================= BACKUP / RESTORE =================
+function renderConsent(){
+  const on=aiConsent();
+  const back = active ? backbar("Parents: AI Coach") : `<div class="backbar"><button class="backbtn" onclick="screen='hub';render()">${IC.back}</button><span class="ttl">Parents: AI Coach</span></div>`;
+  app.innerHTML=back+`
+    <p style="color:var(--chalk-dim);font-size:14px;margin:2px 2px 16px">For parents and guardians. Court IQ works fully without AI. The AI coach is optional and stays <b>off</b> on this device until a parent or guardian turns it on.</p>
+
+    <div class="card" style="margin-bottom:14px">
+      <div style="font-weight:800;font-size:16px;margin-bottom:8px">How the AI coach works</div>
+      <ul style="color:var(--chalk-dim);font-size:13.5px;line-height:1.65;padding-left:18px;margin:0">
+        <li><b>It's an AI, not a person.</b> Replies are written by Claude, an AI from the company Anthropic.</li>
+        <li><b>What gets sent:</b> the message your child types (in AI Coach, Terminology, Flip My Thinking and similar tools), plus their first name or nickname and session count. Nothing else. No email, age or location.</li>
+        <li><b>Where it goes:</b> through Court IQ's server to Anthropic to write the reply. Anthropic handles it under its own privacy terms. Court IQ doesn't keep these messages. Progress stays on this device.</li>
+        <li><b>Safety rules:</b> basketball only, short answers, no medical or diet advice, no personal questions. Worrying messages (like self-harm) never go to the AI; they get a message to talk to a trusted adult.</li>
+        <li><b>It can be wrong.</b> Encourage your child to check with their coach.</li>
+      </ul>
+    </div>
+
+    <div class="card" style="border-color:${on?"rgba(47,158,84,.6)":"rgba(255,210,63,.5)"}">
+      ${on?`<div style="font-weight:800;font-size:16px;margin-bottom:6px">✅ AI coach is ON</div>
+        <div style="color:var(--chalk-dim);font-size:13.5px;margin-bottom:12px">Turned on by a parent or guardian${consentDate()?" on "+esc(consentDate()):""}. You can turn it off any time. The app will go back to its built-in answers.</div>
+        <button class="btn-ghost" style="width:100%" onclick="consentOff()">Turn AI coach off</button>`
+      :`<div style="font-weight:800;font-size:16px;margin-bottom:10px">🔒 AI coach is OFF</div>
+        <label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.5;cursor:pointer">
+          <input type="checkbox" id="consentbox" style="width:20px;height:20px;margin-top:2px;flex:none" onchange="document.getElementById('consentbtn').disabled=!this.checked;document.getElementById('consentbtn').style.opacity=this.checked?1:.45">
+          <span>I am this player's parent or guardian (or I'm 18 or over), I've read how the AI coach works, and I agree to it being used on this device.</span>
+        </label>
+        <button id="consentbtn" class="btn-primary" style="width:100%;margin-top:14px;opacity:.45" disabled onclick="consentOn()">Turn on AI coach</button>`}
+    </div>
+    <p class="note">This setting is saved on this device only and covers every player on it. Kids: please ask a parent or guardian to do this step.</p>`;
+}
+window.consentOn=()=>{ const b=$("#consentbox"); if(!b||!b.checked) return; setConsent(true); toast("AI coach turned on 🏀"); render(); };
+window.consentOff=()=>{ setConsent(false); toast("AI coach turned off. Built-in answers only."); render(); };
+
 function renderBackup(){
   const p=me();
   app.innerHTML=topbar()+backbar("Backup / Restore")+`
@@ -981,6 +1023,7 @@ let chat=[];
 function renderCoach(){
   if(!chat.length) chat=[{who:"coach",text:`Hey ${me().name}! 🏀 How did training or your last game go? Tell me what's on your mind — a tough loss, a skill to crack, or just need a boost?`}];
   app.innerHTML=topbar()+backbar("AI Coach")+`
+    ${aiConsent()?"":`<div class="card" style="margin-bottom:12px;padding:14px;border-color:rgba(174,188,178,.4)"><div style="font-size:13.5px;color:var(--chalk-dim)">🔒 The AI is off on this device, so you'll get Coach IQ's built-in tips. Ask a parent or guardian to turn on the AI coach.</div><button class="btn-ghost" style="width:100%;margin-top:10px" onclick="goto('consent')">Parent settings</button></div>`}
     <p class="note" style="text-align:left;margin:0 0 12px">🤖 You're chatting with Coach IQ, an AI — not a real person. It can get things wrong, so check with your coach. Don't share personal details.</p>
     <div id="chatbox" style="display:flex;flex-direction:column;min-height:300px">
       ${chat.map(m=>bubbleHTML(m)).join("")}
